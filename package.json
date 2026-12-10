@@ -1,14 +1,17 @@
 {
   "name": "dsh-plugin-weisheng-scrm",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "description": "微盛企微管家 SCRM 接入：在 DeepSeek Harness 中挂载 SCRM 的 MCP 端点，走 OAuth 授权，让 Agent 能查询客户、客户群、标签、群发与跟进记录",
   "type": "module",
   "main": "lib/index.js",
   "exports": {
-    ".": "./lib/index.js"
+    ".": "./lib/index.js",
+    "./package.json": "./package.json",
+    "./locale/*.json": "./locale/*.json"
   },
   "files": [
     "lib/",
+    "locale/",
     "patches/",
     "plugin.json",
     "dsh.plugin.json",

@@ -16,7 +16,19 @@
 
 ## 安装
 
-从 GitHub 装（推荐，直接取源码，无需构建）：
+### 图形界面（推荐）
+
+打开 DSH，左侧点「插件」，右上角点「添加插件」，把下面这行贴进输入框，点「安装」：
+
+```
+github:fangfang19/dsh-plugin-weisheng-scrm
+```
+
+装完滚到页面最下面的「已安装插件」分组，看到「微盛企微管家 SCRM」就是成功了。
+
+### 命令行
+
+从 GitHub 装（直接取源码，无需构建）：
 
 ```sh
 dsh plugin --profile <profile名> add github:fangfang19/dsh-plugin-weisheng-scrm
@@ -28,6 +40,7 @@ dsh plugin --profile <profile名> add github:fangfang19/dsh-plugin-weisheng-scrm
 dsh plugin --profile <profile名> add github:fangfang19/dsh-plugin-weisheng-scrm#<40位commit>
 ```
 
+> 如果报 `ERR_PNPM_EIO`，先看 `echo $NODE_OPTIONS` 有没有输出。某些 IDE 或沙箱环境会往这个变量里注入 Node 前置脚本，拦掉 pnpm 的符号链接操作。在前面加 `env -u NODE_OPTIONS` 重跑即可。
 从 npm 装（npm 上架后可用）：
 
 ```sh

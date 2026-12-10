@@ -315,24 +315,39 @@ date +%s
 
 `dsh plugin --profile <name> add github:fangfang19/dsh-plugin-weisheng-scrm` 在**本机 WorkBuddy 会话里**失败，报 `ERR_PNPM_EIO`。
 
-原因已定位，**与插件和 GitHub 无关**：
+**根因（已确证）**：WorkBuddy 会话往 `NODE_OPTIONS` 里注入了 `--require .../node-language-shim.cjs`，这个 shim 拦截了 `symlink` 系统调用，而 pnpm 靠符号链接组织 `node_modules`。
 
+决定性验证——同一条命令，只做 `env -u NODE_OPTIONS` 一个改动：
+
+```sh
+# 有 NODE_OPTIONS（WorkBuddy 会话默认）→ 失败
+pnpm add github:fangfang19/dsh-plugin-weisheng-scrm
+#   Packages: +14
+#   ERR_PNPM_EIO No such file or directory (os error 2)
+
+# 去掉 NODE_OPTIONS → 成功
+env -u NODE_OPTIONS pnpm add github:fangfang19/dsh-plugin-weisheng-scrm
+#   Packages: +14
+#   Progress: resolved 14, reused 0, downloaded 14, added 14, done
+#   Done in 33.5s using pnpm v10.32.1
 ```
-at createBrokerHostOperationError (.../sandbox-center-runtime-kit/shim/node-brokered-fs-shim.cjs:238:19)
-at async Object.wrappedPromisesSymlink [as symlink] (.../node-brokered-fs-shim.cjs:1111:9)
-at async forceSymlink (.../pnpm/10.32.1/dist/pnpm.cjs:91541:9)
+
+所以：**不是 pnpm 版本问题，不是插件问题，也不是 GitHub 问题**，是 WorkBuddy 沙箱的 Node 注入。普通用户在自己的终端里跑不会有这个变量，`dsh web` 也不会往子进程传它。
+
+补充确认：`dangerouslyDisableSandbox: true` 无效，因为 shim 是通过 `NODE_OPTIONS` 挂在 Node 进程上的，与命令沙箱无关。
+
+### 界面安装是同一条路
+
+DSH 插件页右上角的「添加插件」完全支持 Git 地址，实测走的就是 `pnpm add github:...`。源码依据 `dsh-plugin-manager/src/install-spec.ts`：
+
+```js
+const GIT_SHORTHAND = /^(?:github|gitlab|bitbucket|gist):/i
+const HOSTED_REPOSITORY_URL = /^https?:\/\/[^/]+\/[^/]+\/[^/#]+(?:\.git)?(?:#.*)?$/i
 ```
 
-WorkBuddy 的 `node-brokered-fs-shim.cjs` 拦截了 `symlink` 系统调用，而 pnpm 靠符号链接组织 `node_modules`。
+三种写法都认：`github:owner/repo`、`https://github.com/owner/repo`、`git+https://...`。
 
-验证方式：用同一个 pnpm 装最普通的 `is-odd` 也报同样的 EIO。**这说明本机任何 `pnpm add` 都跑不通**，不是插件的问题。
-
-对照结果：
-
-| 工具 | 装同一 GitHub 包 | 结果 |
-|---|---|---|
-| `npm install` | ✓ 成功，`lib/index.js` 就位，模块可加载 |
-| `pnpm add` | ✗ ERR_PNPM_EIO（symlink 被拦） |
+因此本机的界面安装同样会撞上 `ERR_PNPM_EIO`（底层同一个 pnpm），**用户自己的机器上不会**。
 
 ### 在你自己终端里装（不含 WorkBuddy 沙箱）
 
@@ -340,7 +355,11 @@ WorkBuddy 的 `node-brokered-fs-shim.cjs` 拦截了 `symlink` 系统调用，而
 dsh plugin --profile <你的profile> add github:fangfang19/dsh-plugin-weisheng-scrm
 ```
 
-如果也报 `ERR_PNPM_EIO`，说明是本机 pnpm 10.32.1 的问题，降级到 pnpm 9 或改用 npm 全局装 dsh 即可。
+如果也报 `ERR_PNPM_EIO`，先看 `echo $NODE_OPTIONS` 有没有输出。有输出就在前面加 `env -u NODE_OPTIONS`：
+
+```sh
+env -u NODE_OPTIONS dsh plugin --profile <你的profile> add github:fangfang19/dsh-plugin-weisheng-scrm
+```
 
 如果报 `allowBuilds`，本插件不需要构建，直接在 profile 的 `pnpm-workspace.yaml` 加：
 

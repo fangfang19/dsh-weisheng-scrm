@@ -11,7 +11,7 @@
  *   node scripts/prepublish-check.mjs            # 只校验
  *   node scripts/prepublish-check.mjs --pack     # 校验通过后打包到 dist/
  */
-import { readFileSync, existsSync, mkdirSync, rmSync } from 'node:fs'
+import { readFileSync, existsSync, mkdirSync, rmSync, readdirSync } from 'node:fs'
 import { execFileSync } from 'node:child_process'
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -168,6 +168,51 @@ if (plugin) {
 section('B2. 压缩包结构')
 ok('zip 命名规则', `${pkg.name}-${pkg.version}.zip`)
 ok('顶层包裹目录', `${pkg.name}/（服务端会穿透单层同名包裹）`)
+
+// ---------- B3. 插件页显示名 ----------
+// DSH 的 readPluginMeta 只从 locale/<lang>.json 的 meta.title 取显示名，
+// 取不到就退回 package.json 的 name（一长串包名）。缺 locale 是静默降级，不报错，
+// 只会让用户在「已安装插件」里看到一个看不懂的英文包名。
+section('B3. 插件页显示名')
+
+const localeDir = join(ROOT, 'locale')
+if (!existsSync(localeDir)) {
+  bad('locale 目录存在', '缺了插件页只会显示包名，用户看不懂')
+} else {
+  const enPath = join(localeDir, 'en.json')
+  if (!existsSync(enPath)) {
+    bad('locale/en.json 存在', 'readPluginMeta 用它定位所有语言文件，缺了整个 locale 都不生效')
+  } else {
+    ok('locale/en.json 存在', 'DSH 以它为锚点发现其他语言')
+    const locales = readdirSync(localeDir).filter((f) => f.endsWith('.json'))
+    const badLocale = []
+    for (const file of locales) {
+      let parsed
+      try {
+        parsed = JSON.parse(readFileSync(join(localeDir, file), 'utf8'))
+      } catch {
+        badLocale.push(`${file} JSON 解析失败`)
+        continue
+      }
+      const title = parsed?.meta?.title
+      if (typeof title !== 'string' || title.trim() === '') badLocale.push(`${file} 缺 meta.title`)
+    }
+    badLocale.length === 0
+      ? ok('每个语言文件都有 meta.title', `${locales.length} 个: ${locales.join(', ')}`)
+      : bad('语言文件 meta.title 不完整', badLocale.join(', '))
+
+    const zh = existsSync(join(localeDir, 'zh.json'))
+      ? JSON.parse(readFileSync(join(localeDir, 'zh.json'), 'utf8'))?.meta?.title
+      : undefined
+    zh ? ok('中文显示名', zh) : warn('缺 locale/zh.json', '中文界面会看到英文名')
+  }
+
+  // exports 不声明 locale，readPluginMeta 的 resource 解析会拿不到文件
+  const exportKeys = Object.keys(pkg.exports ?? {})
+  exportKeys.includes('./locale/*.json')
+    ? ok('exports 声明了 ./locale/*.json', '否则 locale 文件解析不出去')
+    : bad('exports 缺 ./locale/*.json', 'DSH 解析不到语言文件，界面退回包名')
+}
 
 // ---------- C. npm 规则 ----------
 section('C. npm 发布规则')
