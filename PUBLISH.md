@@ -1,6 +1,8 @@
 # 发布指引 · dsh-plugin-weisheng-scrm
 
-这份文档说明这个插件能发到哪、各自怎么发、以及每个渠道的前置条件。**当前所有产物已就绪，但一个都还没上传**——等你确认。
+这份文档说明这个插件能发到哪、各自怎么发、以及每个渠道的前置条件。**当前所有产物已就绪，GitHub 与 npm 都还没推**——等你确认。
+
+> 已决事项：走个人号 `fangfang19`，无官方组织号。首发版本 `1.1.0` 正式版。范围只含 SCRM 这一个连接器。
 
 ---
 
@@ -19,20 +21,23 @@
 
 官方真实存在的是**机制**不是站点：官方提供 `dsh-plugin-market` 这个插件市场读取器 + 一套索引 JSON 规范（`format: 1`），至于索引托管在哪，由发布者自己决定。
 
-> 顺带纠正一个容易搞混的点：SkillHub（skillhub.cn）也是第三方，且它**只从 GitHub 仓库同步**，没有上传插件包的入口。所以「传到 skillhub」这条路对 DSH 插件包走不通。
+> 顺带纠正一个容易搞混的点：SkillHub（skillhub.cn）也是第三方，且它**只从 GitHub 仓库同步**，没有上传插件包的入口。所以「传到 skillhub」这条路对 DSH 插件包走不通——但反过来，**一旦你的 GitHub 仓库打上 `dsh-plugin` topic，skillhub 和其余几个扫描站会自己收录**。
 
 ---
 
-## 四个渠道，按推荐度排序
+## 本次选定的渠道：GitHub（不走 npm）
 
-| # | 渠道 | 性质 | 需要什么 | 用户怎么装 |
-|---|---|---|---|---|
-| 1 | **npm** | 官方认可的主分发方式 | npm 账号 + `dsh-plugin` keyword | `dsh plugin add dsh-plugin-weisheng-scrm` |
-| 2 | **GitHub + topic** | 官方认可的发现方式之一 | 仓库 + 打 `dsh-plugin` topic | `dsh plugin add github:wshoto/dsh-plugin-weisheng-scrm` |
-| 3 | **自建索引 JSON** | 官方规定的市场格式 | 一个 HTTPS 静态托管 | DSH 设置里加索引 URL |
-| 4 | deepseek.stream 等第三方市场 | 社区站 | 注册账号 + 传 zip | 站内点安装，实际仍走 npm/git |
+原因很直接：npm 密码找不回来，而 GitHub 已经登录可用（`fangfang19`，token 含 `repo` 权限）。官方文档明确写了「Publishing to a registry is not required — users can install straight from a git host」，GitHub 是一条正规安装路径，不是将就。
 
-第 1、2 项是官方文档里明确写的分发方式。第 3 项是官方机制的正规用法。第 4 项属于「社区帮你做曝光」，可有可无。
+| 渠道 | 状态 | 用户怎么装 |
+|---|---|---|
+| **GitHub** | ← 本次走这条 | `dsh plugin add github:fangfang19/dsh-plugin-weisheng-scrm` |
+| npm | 搁置（密码问题） | 之后找回密码可补发，包名已确认未被占用 |
+| 自建索引 JSON | 可选 | 需要 npm 或 GitHub 作为实际来源 |
+| 第三方市场 | 可选 | 与 GitHub 互补，传 zip 即可 |
+
+npm 这条以后补上也不冲突：GitHub 与 npm 是并列的两种安装来源，不互斥。等密码找回，可以照本文件下面「渠道 1 · npm」那一节操作，版本号继续用 1.1.1 或 1.2.0。
+
 
 ---
 
@@ -99,43 +104,71 @@ dsh plugin --profile <profile> add dsh-plugin-weisheng-scrm
 
 ---
 
-## 渠道 2 · GitHub + topic
+## 渠道 1 · GitHub + topic（本次走这条）
 
-### 前置条件
+### 为什么这条路能行
 
-- 一个公开仓库
-- 仓库 topic 打上 `dsh-plugin`（这是社区市场扫描的入口，也是官方认可的分类标记）
+官方文档原文：「Publishing to a registry is not required — users can install straight from a git host」。GitHub 是官方认可的安装来源，不是临时方案。
 
-### 建议的仓库结构
+### 官方文档特别提醒的一个坑，本插件已经绕开
 
-单插件一个仓库，根目录就是插件内容：
+> A git install fetches **sources, not built artifacts**: nothing runs your `build` script, so a TypeScript package arrives without its `lib/` output and fails to load.
 
-```
-dsh-plugin-weisheng-scrm/     ← 仓库根
-├── plugin.json
-├── dsh.plugin.json
-├── package.json
-├── lib/index.js
-├── patches/bundle.yaml
-├── scripts/prepublish-check.mjs
-├── README.md
-├── LICENSE
-└── .gitignore                ← 排除 node_modules / dist
-```
+也就是说，TS 项目走 Git 安装会因为缺 `lib/` 产物直接加载失败，得让作者提供 `prepare` 脚本，再让用户在 profile 的 `pnpm-workspace.yaml` 里加 `allowBuilds` 白名单才肯跑——而那个白名单等于「允许在装的时候执行任意代码」。
 
-### 步骤
+**本插件不受影响**：`lib/index.js` 是手写的纯 JS 且已入库，没有构建步骤。`dependencies` 里只有 `@modelcontextprotocol/client`（普通 npm 依赖，pnpm 照常安装，不需要构建许可）。
+
+### 已完成的本地准备
+
+| 项 | 状态 |
+|---|---|
+| `git init` | ✓ |
+| 提交身份 | `fangfang19` / `225168928+fangfang19@users.noreply.github.com` |
+| 首个 commit | `1e48e44` |
+| 入库文件 | 10 个（不含 node_modules / lock / dist） |
+
+仓库结构的做法：**`dsh-plugin-weisheng-scrm` 目录本身就是仓库根**，不做 monorepo。这样 `github:fangfang19/dsh-plugin-weisheng-scrm` 直接指向包含 `package.json` 的根，不需要 `#path:` 子目录语法。
+
+### 剩余步骤（等你确认后执行）
 
 ```sh
-git init
-git add -A
-git commit -m "feat: 微盛企微管家 SCRM 的 DSH 插件 v1.1.0"
-git remote add origin git@github.com:wshoto/dsh-plugin-weisheng-scrm.git
+# 1. 建公开仓库（gh 已登录 fangfang19，token 含 repo 权限）
+gh repo create dsh-plugin-weisheng-scrm --public \
+  --description "微盛企微管家 SCRM 的 DeepSeek Harness 插件"
+
+# 2. 推代码
+git remote add origin https://github.com/fangfang19/dsh-plugin-weisheng-scrm.git
+git branch -M main
 git push -u origin main
+
+# 3. 打 topic（社区扫描站的入口）
+gh repo edit fangfang19/dsh-plugin-weisheng-scrm \
+  --add-topic dsh-plugin,dsh-plugin-mcp,wecom,scrm,mcp,oauth
+
+# 4. 打 tag，锁定可复现版本
+git tag v1.1.0 && git push origin v1.1.0
 ```
 
-然后在 GitHub 仓库设置里加 topics：`dsh-plugin`、`dsh-plugin-mcp`、`wecom`、`scrm`。
+### 打完 topic 的连带效果
 
-打完 topic 后，`dsh-plugin.org`、`dshplugin.store` 这类自动扫描站会在几天内收录（它们扫的就是这个 topic）。
+`dsh-plugin.org`、`dshplugin.store`、`deepshplugins.com`、skillhub.cn 这类站点扫的就是 GitHub 的 `dsh-plugin` topic。**打完不用挨个去提交，几天内会被自动收录**。这等于一次动作上多个市场。
+
+### 安装验证
+
+```sh
+# 不钉版本（跟最新）
+dsh plugin --profile <profile> add github:fangfang19/dsh-plugin-weisheng-scrm
+
+# 钉 commit（推荐，防上游静默变更）
+dsh plugin --profile <profile> add github:fangfang19/dsh-plugin-weisheng-scrm#1e48e4441ec09e96acf71031fc9a1f3d34034500
+```
+
+---
+
+## 渠道 2 · npm（本次搁置，密码找回后可补）
+
+> 搁置原因：npm 账号密码不记得。包名 `dsh-plugin-weisheng-scrm` 已确认在 registry 上未被占用，随时可用。GitHub 与 npm 是并列来源，之后补发不冲突。
+
 
 ---
 
@@ -154,8 +187,8 @@ git push -u origin main
       "name": "dsh-plugin-weisheng-scrm",
       "title": { "zh": "微盛企微管家 SCRM", "en": "Weisheng SCRM" },
       "description": { "zh": "把微盛企微管家 SCRM 的 MCP 端点接进 DSH，走 OAuth 授权" },
-      "homepage": "https://github.com/wshoto/dsh-plugin-weisheng-scrm",
-      "repository": { "url": "https://github.com/wshoto/dsh-plugin-weisheng-scrm", "directory": "." },
+      "homepage": "https://github.com/fangfang19/dsh-plugin-weisheng-scrm",
+      "repository": { "url": "https://github.com/fangfang19/dsh-plugin-weisheng-scrm", "directory": "." },
       "metadata": { "category": "tools", "keywords": ["wecom", "scrm", "mcp", "oauth"] },
       "versions": [
         {
@@ -210,26 +243,30 @@ date +%s
 
 ## 顺序建议
 
-如果目标是「让人真的能装上」，按这个顺序：
-
-1. **npm publish** —— 这一步做完，`dsh plugin add dsh-plugin-weisheng-scrm` 就能用了，分发闭环成立
-2. **GitHub 推仓库 + 打 topic** —— 社区扫描站会自动收录，等于免费上好几个市场
-3. 自建索引 —— 只有在你想给客户一个「一键发现」入口时才需要
+1. **GitHub 推仓库 + 打 topic**（本次）—— 装得上，且社区扫描站自动收录
+2. npm 补发（密码找回后）—— 加一条更短的安装命令
+3. 自建索引 —— 只有在想给客户「一键发现」入口时才需要
 4. 第三方市场传 zip —— 纯曝光，可选
-
-如果目标是「先内部试用」，那**只做 1 就够**，甚至可以先 `npm publish` 一个 `1.1.0-internal.0` 的预发布版本。
 
 ---
 
-## 上传前需要你确认的事
+## 已决事项与待确认事项
 
-以下每一条我都会等你答复再动：
+### 已决（你已确认）
 
-1. **npm 账号归属** —— 用个人号还是微盛的企业 org？如果走 org，包名要改成 `@wshoto/dsh-plugin-weisheng-scrm`，`plugin.json` 的 `id` 和 `patches/bundle.yaml` 的包名要跟着改
-2. **GitHub 仓库位置** —— `wshoto` 组织下开新仓库？仓库名用什么
-3. **是否公开** —— 公开发布意味着任何人装了都能连 `wsmcp.wshoto.com`，但没授权进不去。这个链路你能接受吗
-4. **`weisheng-chat-archive` 要不要一起** —— 两个连接器端点相同（都是 `wsmcp.wshoto.com/mcp`），但工具集和场景不同。合成一个插件还是拆两个
-5. **版本号** —— 首发直接 `1.1.0`，还是先出 `1.1.0-beta.1` 小范围试
+| 项 | 决定 |
+|---|---|
+| 账号归属 | 个人号 `fangfang19`，无官方组织号 |
+| 仓库名 | `dsh-plugin-weisheng-scrm` |
+| 发布范围 | 只发 SCRM 这一个连接器 |
+| 版本号 | `1.1.0` 正式版 |
+| 渠道 | GitHub 优先，npm 搁置 |
+
+### 待确认
+
+1. **是否公开仓库** —— 公开后任何人装了都能连 `wsmcp.wshoto.com`（没授权进不去）。这个链路能接受吗
+2. **`weisheng-chat-archive` 要不要一起** —— 两个连接器端点相同（都是 `wsmcp.wshoto.com/mcp`），但工具集和场景不同。合成一个插件还是拆两个
+3. **`gh repo create` 前请给一句话确认** —— 建公开仓库 + push 是外发动作，我不会自己动手
 
 ---
 
@@ -239,3 +276,5 @@ date +%s
 - 回调监听固定 `127.0.0.1:33418`，不是 `localhost`——写 `localhost` 在 macOS 上可能解析到 `::1` 导致回调收不到。
 - 授权写两处存储：记录 `weisheng-scrm/mcp-oauth`（完整 grant）+ 引用 `WEISHENG_SCRM_MCP_TOKEN`（access token）。必须双写，因为 DSH 的 MCP 客户端只能展开 `${credential:REF}`，读不到按 `<scope>/<id>` 寻址的记录。
 - `patches/bundle.yaml` 必须用 `- insert:`，裸 `- id:` 在条目不存在时会被**静默丢弃**（`failOnStartupError` 默认 false），表现为「装上了但没生效」。
+- Git 安装取的是**源码不是构建产物**，TS 项目必须带 `prepare` 脚本且用户要开 `allowBuilds` 才能装。本插件是纯 JS 且 `lib/` 已入库，无此问题。
+- `@modelcontextprotocol/client@2.2.0` 在 npm 上确实存在（最新是 2.5.0，锁 2.2.0 是为了对齐官方 `dsh-mcp-client` 已验证的版本）。
