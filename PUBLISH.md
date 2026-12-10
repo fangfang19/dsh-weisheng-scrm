@@ -278,3 +278,75 @@ date +%s
 - `patches/bundle.yaml` 必须用 `- insert:`，裸 `- id:` 在条目不存在时会被**静默丢弃**（`failOnStartupError` 默认 false），表现为「装上了但没生效」。
 - Git 安装取的是**源码不是构建产物**，TS 项目必须带 `prepare` 脚本且用户要开 `allowBuilds` 才能装。本插件是纯 JS 且 `lib/` 已入库，无此问题。
 - `@modelcontextprotocol/client@2.2.0` 在 npm 上确实存在（最新是 2.5.0，锁 2.2.0 是为了对齐官方 `dsh-mcp-client` 已验证的版本）。
+
+---
+
+## 发布记录（2026-12-10）
+
+### 已完成
+
+| 动作 | 结果 |
+|---|---|
+| 建公开仓库 | https://github.com/fangfang19/dsh-plugin-weisheng-scrm |
+| 推 main 分支 | ✓ commit `dbae6cb` |
+| 打 topics | `dsh-plugin` `dsh-plugin-mcp` `mcp` `oauth` `scrm` `wecom` |
+| 打 tag | `v1.1.0` |
+| 远端文件 | 10 个，与本地一致 |
+
+### 实测验证
+
+**① 克隆完整性**：`git clone` 后 10 个文件齐全，`package.json` 字段正确（`main: lib/index.js`、`dsh.bundle.patch: patches/bundle.yaml`、`dependencies: @modelcontextprotocol/client`）。
+
+**② 依赖安装**：`npm install --omit=dev` 成功，`node_modules/@modelcontextprotocol/{client,core}` 就位。
+
+**③ 模块加载**：`import('lib/index.js')` 成功，`name=weisheng-scrm`、`inject=[mcpManager,credentials,authorization]`、`apply` 是函数。
+
+**④ 契约测试**：14/14 通过。覆盖注册行为、端点、Authorization 头指向凭据引用、expandTemplates、超时默认值、OAuth flow key/label/methods、run 是函数、enabled=false 跳过、自定义 endpoint 生效。
+
+**⑤ 装载层组装**：`dsh --profile demo --dump-config` 输出正确：
+
+```
+# == dsh-plugin-weisheng-scrm
+- id: weisheng-scrm
+  name: dsh-plugin-weisheng-scrm
+```
+
+### 未能在本机跑通的一步
+
+`dsh plugin --profile <name> add github:fangfang19/dsh-plugin-weisheng-scrm` 在**本机 WorkBuddy 会话里**失败，报 `ERR_PNPM_EIO`。
+
+原因已定位，**与插件和 GitHub 无关**：
+
+```
+at createBrokerHostOperationError (.../sandbox-center-runtime-kit/shim/node-brokered-fs-shim.cjs:238:19)
+at async Object.wrappedPromisesSymlink [as symlink] (.../node-brokered-fs-shim.cjs:1111:9)
+at async forceSymlink (.../pnpm/10.32.1/dist/pnpm.cjs:91541:9)
+```
+
+WorkBuddy 的 `node-brokered-fs-shim.cjs` 拦截了 `symlink` 系统调用，而 pnpm 靠符号链接组织 `node_modules`。
+
+验证方式：用同一个 pnpm 装最普通的 `is-odd` 也报同样的 EIO。**这说明本机任何 `pnpm add` 都跑不通**，不是插件的问题。
+
+对照结果：
+
+| 工具 | 装同一 GitHub 包 | 结果 |
+|---|---|---|
+| `npm install` | ✓ 成功，`lib/index.js` 就位，模块可加载 |
+| `pnpm add` | ✗ ERR_PNPM_EIO（symlink 被拦） |
+
+### 在你自己终端里装（不含 WorkBuddy 沙箱）
+
+```sh
+dsh plugin --profile <你的profile> add github:fangfang19/dsh-plugin-weisheng-scrm
+```
+
+如果也报 `ERR_PNPM_EIO`，说明是本机 pnpm 10.32.1 的问题，降级到 pnpm 9 或改用 npm 全局装 dsh 即可。
+
+如果报 `allowBuilds`，本插件不需要构建，直接在 profile 的 `pnpm-workspace.yaml` 加：
+
+```yaml
+allowBuilds:
+  dsh-plugin-weisheng-scrm: true
+```
+
+（理论上不会走到这一步，因为 `package.json` 里没有 `prepare` / `postinstall` 脚本。）
