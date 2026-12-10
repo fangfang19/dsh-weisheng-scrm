@@ -36,9 +36,15 @@
     "@deepseek-ai/dsh-credentials": "0.2.2-rc.5"
   },
   "peerDependenciesMeta": {
-    "@deepseek-ai/cordis": { "optional": true },
-    "@deepseek-ai/dsh-authorization": { "optional": true },
-    "@deepseek-ai/dsh-credentials": { "optional": true }
+    "@deepseek-ai/cordis": {
+      "optional": true
+    },
+    "@deepseek-ai/dsh-authorization": {
+      "optional": true
+    },
+    "@deepseek-ai/dsh-credentials": {
+      "optional": true
+    }
   },
   "keywords": [
     "deepseek",
@@ -60,5 +66,13 @@
     "bundle": {
       "patch": "patches/bundle.yaml"
     }
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/fangfang19/dsh-weisheng-scrm.git"
+  },
+  "homepage": "https://github.com/fangfang19/dsh-weisheng-scrm#readme",
+  "bugs": {
+    "url": "https://github.com/fangfang19/dsh-weisheng-scrm/issues"
   }
 }
