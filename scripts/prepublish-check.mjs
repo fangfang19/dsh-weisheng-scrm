@@ -17,7 +17,9 @@ import { join, dirname, extname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
-const DIST = join(ROOT, '..', 'dist')
+// 产物放在仓库内的 dist/（已在 .gitignore）。仓库根就是包根，写成 ROOT/.. 会落到
+// 仓库外：--pack 的清理会删掉仓库旁边同名的 dist 目录，产物也不受 .gitignore 约束。
+const DIST = join(ROOT, 'dist')
 
 let pass = 0
 const fails = []
