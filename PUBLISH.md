@@ -134,7 +134,7 @@ dsh plugin --profile <profile> add dsh-plugin-weisheng-scrm
 ```sh
 # 1. 建公开仓库（gh 已登录 fangfang19，token 含 repo 权限）
 gh repo create dsh-plugin-weisheng-scrm --public \
-  --description "微盛企微管家 SCRM 的 DeepSeek Harness 插件"
+  --description "微盛企微管家SCRM 的 DeepSeek Harness 插件"
 
 # 2. 推代码
 git remote add origin https://github.com/fangfang19/dsh-plugin-weisheng-scrm.git
@@ -185,8 +185,8 @@ dsh plugin --profile <profile> add github:fangfang19/dsh-plugin-weisheng-scrm#1e
   "plugins": [
     {
       "name": "dsh-plugin-weisheng-scrm",
-      "title": { "zh": "微盛企微管家 SCRM", "en": "Weisheng SCRM" },
-      "description": { "zh": "把微盛企微管家 SCRM 的 MCP 端点接进 DSH，走 OAuth 授权" },
+      "title": { "zh": "微盛企微管家SCRM", "en": "Weisheng SCRM" },
+      "description": { "zh": "把微盛企微管家SCRM 的 MCP 端点接进 DSH，走 OAuth 授权" },
       "homepage": "https://github.com/fangfang19/dsh-plugin-weisheng-scrm",
       "repository": { "url": "https://github.com/fangfang19/dsh-plugin-weisheng-scrm", "directory": "." },
       "metadata": { "category": "tools", "keywords": ["wecom", "scrm", "mcp", "oauth"] },

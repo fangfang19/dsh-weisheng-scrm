@@ -1,16 +1,17 @@
-# 微盛企微管家 SCRM · dsh-plugin-weisheng-scrm
+# 微盛企微管家SCRM · dsh-plugin-weisheng-scrm
 
-把微盛企微管家 SCRM 接进 DeepSeek Harness。装上之后，Agent 能直接查客户、客户群、标签、群发记录、跟进记录，不需要来回切系统。
+把微盛企微管家SCRM 接进 DeepSeek Harness。装上之后，Agent 能直接查客户、客户群、标签、群发记录、跟进记录，不需要来回切系统。
 
 ## 它做了什么
 
 在 DSH 里挂载微盛官方的 MCP 端点，并把 OAuth 登录接进 DSH 的授权体系。
 
-底层能力由微盛的 MCP 服务（`wsmcp.wshoto.com`）提供，本插件负责三件事：
+底层能力由微盛的 MCP 服务（`wsmcp.wshoto.com`）提供，本插件负责四件事：
 
 - 随插件安装/卸载自动挂载/移除 MCP 服务器
 - 用 DSH 官方的 authorization 机制完成 OAuth 登录，token 交给 DSH 凭据服务保管
-- 登录后在插件里点一次「在浏览器中登录」，之后 Agent 就有 SCRM 工具可用
+- 注册 `weisheng_scrm_login` 工具，在对话里说「登录微盛」即可触发授权
+- 把连接器自带的 SKILL.md 注册成 DSH 技能，让模型知道 `check-identity → fetch-url → list-apis → fetch-api-doc → call-api` 的调用规矩
 
 装好并授权后，工具以 `mcp__weisheng-scrm__<工具名>` 的形式暴露给模型。
 
@@ -24,7 +25,7 @@
 github:fangfang19/dsh-plugin-weisheng-scrm
 ```
 
-装完滚到页面最下面的「已安装插件」分组，看到「微盛企微管家 SCRM」就是成功了。
+装完滚到页面最下面的「已安装插件」分组，看到「微盛企微管家SCRM」就是成功了。
 
 ### 命令行
 
@@ -41,6 +42,7 @@ dsh plugin --profile <profile名> add github:fangfang19/dsh-plugin-weisheng-scrm
 ```
 
 > 如果报 `ERR_PNPM_EIO`，先看 `echo $NODE_OPTIONS` 有没有输出。某些 IDE 或沙箱环境会往这个变量里注入 Node 前置脚本，拦掉 pnpm 的符号链接操作。在前面加 `env -u NODE_OPTIONS` 重跑即可。
+
 从 npm 装（npm 上架后可用）：
 
 ```sh
@@ -56,7 +58,7 @@ dsh plugin --profile <profile名> add /path/to/dsh-plugin-weisheng-scrm
 从打包文件装（离线分发）：
 
 ```sh
-dsh plugin --profile <profile名> add ./dsh-plugin-weisheng-scrm-1.1.0.tgz
+dsh plugin --profile <profile名> add ./dsh-plugin-weisheng-scrm-1.3.0.tgz
 ```
 
 安装后先验证插件行是否被正确组装，再启动：
@@ -73,14 +75,16 @@ dsh --profile <profile名> --dump-config | grep -A2 weisheng-scrm
 
 ## 授权
 
-插件挂载后，在 DSH 的插件页会看到一条「微盛企微管家 SCRM」的授权入口，方法是「在浏览器中登录」。
+第三方插件拿不到宿主侧的授权按钮：`ctx.authorization` 只向 host 暴露 `registerFlow`，没有对浏览器的 Remote 方法，所以插件详情页不会自己长出一个「登录」按钮。
 
-点它，流程是：
+本插件把授权做成一个模型可调用的工具。在对话里说「登录微盛」或「重新授权 SCRM」，模型会调用 `weisheng_scrm_login`，流程是：
 
-1. 自动发现微盛的授权服务
-2. 打开浏览器，你在页面上确认登录
-3. 授权后浏览器自动跳回本地回调页，页面提示「可以关闭」
-4. 回到 DSH，状态变为已连接，工具列表出现 `mcp__weisheng-scrm__*`
+1. 自动发现微盛的授权服务（RFC 9728 / RFC 8414，并做动态客户端注册）
+2. 打开系统默认浏览器，你在页面上确认登录
+3. 授权后浏览器自动跳回本地回调页 `127.0.0.1:33418`，页面提示「可以关闭」
+4. 回到 DSH，MCP 状态变为已连接，工具列表出现 `mcp__weisheng-scrm__*`
+
+如果浏览器没有自动弹出，工具结果里会带上完整授权链接，复制到浏览器打开即可。
 
 凭证落在 DSH 凭据服务里，插件不读取、不打印、不落盘任何 token。
 

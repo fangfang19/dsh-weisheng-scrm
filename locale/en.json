@@ -1,6 +1,6 @@
 {
   "meta": {
-    "title": "Weisheng WeCom SCRM",
-    "description": "Connect Weisheng WeCom SCRM to DeepSeek Harness: authorize once, then ask about customers, customer groups, tags, broadcasts, and follow-up records directly."
+    "title": "Weisheng SCRM",
+    "description": "Query or manage WeCom (WeChat Work) business capabilities: customer info, tags, groups, marketing assets, QR codes, campaigns, follow-ups, contacts, opportunities, reports, lucky draws, schedules, chat records and more."
   }
 }

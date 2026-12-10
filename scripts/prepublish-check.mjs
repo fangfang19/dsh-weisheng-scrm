@@ -11,9 +11,9 @@
  *   node scripts/prepublish-check.mjs            # 只校验
  *   node scripts/prepublish-check.mjs --pack     # 校验通过后打包到 dist/
  */
-import { readFileSync, existsSync, mkdirSync, rmSync, readdirSync } from 'node:fs'
+import { readFileSync, existsSync, mkdirSync, rmSync, readdirSync, statSync } from 'node:fs'
 import { execFileSync } from 'node:child_process'
-import { join, dirname } from 'node:path'
+import { join, dirname, extname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
@@ -121,6 +121,24 @@ if (injectMatch) {
   warn('lib 未声明 inject', '用到 ctx.mcpManager / ctx.authorization 时应显式注入')
 }
 
+// lib 里被 import 的相对模块必须真实存在，否则运行时才炸（node --check 也查不出来）
+const libImports = [...libSrc.matchAll(/from\s+'(\.[^']+)'/g)].map((m) => m[1])
+if (libImports.length === 0) {
+  ok('lib 无内部相对依赖', '单文件实现')
+} else {
+  const broken = libImports.filter((rel) => !existsSync(join(ROOT, dirname(entry), rel)))
+  broken.length === 0
+    ? ok('lib 相对依赖都能解析', libImports.join(', '))
+    : bad('lib 引用了不存在的模块', broken.join(', '))
+}
+
+// 每个 lib/*.js 都要在 files 白名单的 lib/ 下被带出去
+const libFiles = readdirSync(join(ROOT, dirname(entry))).filter((f) => f.endsWith('.js'))
+const shipsLib = (pkg.files ?? []).some((f) => f === 'lib/' || f === 'lib')
+shipsLib || (pkg.files ?? []).includes(`lib/${libFiles[0]}`)
+  ? ok('lib 目录整体随包发布', `${libFiles.length} 个文件`)
+  : bad('files 未包含 lib 目录', libFiles.join(', '))
+
 // ---------- B. deepseek.stream 规则 ----------
 section('B. deepseek.stream 收录规则')
 
@@ -212,6 +230,43 @@ if (!existsSync(localeDir)) {
   exportKeys.includes('./locale/*.json')
     ? ok('exports 声明了 ./locale/*.json', '否则 locale 文件解析不出去')
     : bad('exports 缺 ./locale/*.json', 'DSH 解析不到语言文件，界面退回包名')
+
+  // 显示名对齐官方连接器：产品名不带空格
+  const zhTitle = existsSync(join(localeDir, 'zh.json'))
+    ? JSON.parse(readFileSync(join(localeDir, 'zh.json'), 'utf8'))?.meta?.title
+    : undefined
+  zhTitle === '微盛企微管家SCRM'
+    ? ok('显示名与官方连接器一致', zhTitle)
+    : warn('显示名与官方连接器不一致', `当前「${zhTitle}」，官方为「微盛企微管家SCRM」`)
+}
+
+// ---------- B4. 插件图标 ----------
+// readPluginMeta 读 package.json 的 icon（相对路径），读不到就退回 <specifier>/icon 子路径导出。
+// 两者都没有时插件卡片是空白方块 —— 同样是静默降级，不报错。
+section('B4. 插件图标')
+
+const ICON_EXT = ['.svg', '.png', '.jpg', '.jpeg', '.webp']
+const MAX_ICON_BYTES = 256 * 1024
+
+if (!pkg.icon) {
+  warn('package.json 未声明 icon', '插件页会显示空白方块，认不出是微盛')
+} else {
+  const iconPath = join(ROOT, pkg.icon)
+  if (!existsSync(iconPath)) {
+    bad('icon 文件存在', `声明的 ${pkg.icon} 找不到`)
+  } else {
+    const ext = extname(iconPath).toLowerCase()
+    ICON_EXT.includes(ext)
+      ? ok('icon 格式受支持', ext)
+      : bad('icon 格式不支持', `${ext} —— 只接受 SVG / PNG / JPEG / WebP`)
+    const size = statSync(iconPath).size
+    size <= MAX_ICON_BYTES
+      ? ok('icon 体积在限内', `${(size / 1024).toFixed(0)} KB / 上限 256 KB`)
+      : bad('icon 超过 256 KB', `${(size / 1024).toFixed(0)} KB，DSH 会拒绝加载`)
+    pkg.files?.some((f) => f === pkg.icon || f === pkg.icon.replace(/^\.\//, ''))
+      ? ok('icon 已在 files 白名单', pkg.icon)
+      : bad('files 未包含 icon', '发布出去就没有图标了')
+  }
 }
 
 // ---------- C. npm 规则 ----------
