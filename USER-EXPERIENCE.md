@@ -18,7 +18,7 @@
 打开 DSH，左侧点「插件」，右上角点「添加插件」，贴入：
 
 ```
-github:fangfang19/dsh-plugin-weisheng-scrm
+github:fangfang19/dsh-weisheng-scrm
 ```
 
 装完滚到最下面「已安装插件」分组，看到「微盛企微管家SCRM」和图标即成功。

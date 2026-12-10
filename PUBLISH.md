@@ -1,4 +1,4 @@
-# 发布指引 · dsh-plugin-weisheng-scrm
+# 发布指引 · dsh-weisheng-scrm
 
 这份文档说明这个插件能发到哪、各自怎么发、以及每个渠道的前置条件。**当前所有产物已就绪，GitHub 与 npm 都还没推**——等你确认。
 
@@ -31,7 +31,7 @@
 
 | 渠道 | 状态 | 用户怎么装 |
 |---|---|---|
-| **GitHub** | ← 本次走这条 | `dsh plugin add github:fangfang19/dsh-plugin-weisheng-scrm` |
+| **GitHub** | ← 本次走这条 | `dsh plugin add github:fangfang19/dsh-weisheng-scrm` |
 | npm | 搁置（密码问题） | 之后找回密码可补发，包名已确认未被占用 |
 | 自建索引 JSON | 可选 | 需要 npm 或 GitHub 作为实际来源 |
 | 第三方市场 | 可选 | 与 GitHub 互补，传 zip 即可 |
@@ -45,14 +45,14 @@ npm 这条以后补上也不冲突：GitHub 与 npm 是并列的两种安装来�
 
 ```
 dist/
-├── dsh-plugin-weisheng-scrm-1.1.0.tgz   7.9 KB   npm 发布用
-└── dsh-plugin-weisheng-scrm-1.1.0.zip   11 KB    第三方市场用（顶层带同名目录）
+├── dsh-weisheng-scrm-1.3.1.tgz   7.9 KB   npm 发布用
+└── dsh-weisheng-scrm-1.3.1.zip   11 KB    第三方市场用（顶层带同名目录）
 ```
 
 zip 内结构：
 
 ```
-dsh-plugin-weisheng-scrm/
+dsh-weisheng-scrm/
 ├── plugin.json          市场元数据
 ├── dsh.plugin.json      同内容副本，供另一套读取器
 ├── package.json         npm 元数据 + dsh.bundle 契约
@@ -65,7 +65,7 @@ dsh-plugin-weisheng-scrm/
 重新打包（改了代码之后）：
 
 ```sh
-cd dsh-plugin-weisheng-scrm
+cd dsh-weisheng-scrm
 node scripts/prepublish-check.mjs --pack
 ```
 
@@ -78,12 +78,12 @@ node scripts/prepublish-check.mjs --pack
 ### 前置条件
 
 - npm 账号（发布 `dsh-plugin-*` 不需要 scope，直接用包名）
-- 已检查包名可用：`dsh-plugin-weisheng-scrm` 当前在 registry 上**不存在**，可以用
+- 已检查包名可用：`dsh-weisheng-scrm` 当前在 registry 上**不存在**，可以用
 
 ### 步骤
 
 ```sh
-cd dsh-plugin-weisheng-scrm
+cd dsh-weisheng-scrm
 npm login                              # 或 npm config set //registry.npmjs.org/:_authToken=xxx
 npm publish --access public --dry-run  # 先空跑一次，确认只有 7 个文件
 npm publish --access public
@@ -92,8 +92,8 @@ npm publish --access public
 ### 发布后验证
 
 ```sh
-npm view dsh-plugin-weisheng-scrm version
-dsh plugin --profile <profile> add dsh-plugin-weisheng-scrm
+npm view dsh-weisheng-scrm version
+dsh plugin --profile <profile> add dsh-weisheng-scrm
 ```
 
 ### 注意
@@ -127,22 +127,22 @@ dsh plugin --profile <profile> add dsh-plugin-weisheng-scrm
 | 首个 commit | `1e48e44` |
 | 入库文件 | 10 个（不含 node_modules / lock / dist） |
 
-仓库结构的做法：**`dsh-plugin-weisheng-scrm` 目录本身就是仓库根**，不做 monorepo。这样 `github:fangfang19/dsh-plugin-weisheng-scrm` 直接指向包含 `package.json` 的根，不需要 `#path:` 子目录语法。
+仓库结构的做法：**`dsh-weisheng-scrm` 目录本身就是仓库根**，不做 monorepo。这样 `github:fangfang19/dsh-weisheng-scrm` 直接指向包含 `package.json` 的根，不需要 `#path:` 子目录语法。
 
 ### 剩余步骤（等你确认后执行）
 
 ```sh
 # 1. 建公开仓库（gh 已登录 fangfang19，token 含 repo 权限）
-gh repo create dsh-plugin-weisheng-scrm --public \
+gh repo create dsh-weisheng-scrm --public \
   --description "微盛企微管家SCRM 的 DeepSeek Harness 插件"
 
 # 2. 推代码
-git remote add origin https://github.com/fangfang19/dsh-plugin-weisheng-scrm.git
+git remote add origin https://github.com/fangfang19/dsh-weisheng-scrm.git
 git branch -M main
 git push -u origin main
 
 # 3. 打 topic（社区扫描站的入口）
-gh repo edit fangfang19/dsh-plugin-weisheng-scrm \
+gh repo edit fangfang19/dsh-weisheng-scrm \
   --add-topic dsh-plugin,dsh-plugin-mcp,wecom,scrm,mcp,oauth
 
 # 4. 打 tag，锁定可复现版本
@@ -157,17 +157,17 @@ git tag v1.1.0 && git push origin v1.1.0
 
 ```sh
 # 不钉版本（跟最新）
-dsh plugin --profile <profile> add github:fangfang19/dsh-plugin-weisheng-scrm
+dsh plugin --profile <profile> add github:fangfang19/dsh-weisheng-scrm
 
 # 钉 commit（推荐，防上游静默变更）
-dsh plugin --profile <profile> add github:fangfang19/dsh-plugin-weisheng-scrm#1e48e4441ec09e96acf71031fc9a1f3d34034500
+dsh plugin --profile <profile> add github:fangfang19/dsh-weisheng-scrm#1e48e4441ec09e96acf71031fc9a1f3d34034500
 ```
 
 ---
 
 ## 渠道 2 · npm（本次搁置，密码找回后可补）
 
-> 搁置原因：npm 账号密码不记得。包名 `dsh-plugin-weisheng-scrm` 已确认在 registry 上未被占用，随时可用。GitHub 与 npm 是并列来源，之后补发不冲突。
+> 搁置原因：npm 账号密码不记得。包名 `dsh-weisheng-scrm` 已确认在 registry 上未被占用，随时可用。GitHub 与 npm 是并列来源，之后补发不冲突。
 
 
 ---
@@ -184,11 +184,11 @@ dsh plugin --profile <profile> add github:fangfang19/dsh-plugin-weisheng-scrm#1e
   "title": { "zh": "微盛 SCRM 插件", "en": "Weisheng SCRM Plugins" },
   "plugins": [
     {
-      "name": "dsh-plugin-weisheng-scrm",
+      "name": "dsh-weisheng-scrm",
       "title": { "zh": "微盛企微管家SCRM", "en": "Weisheng SCRM" },
       "description": { "zh": "把微盛企微管家SCRM 的 MCP 端点接进 DSH，走 OAuth 授权" },
-      "homepage": "https://github.com/fangfang19/dsh-plugin-weisheng-scrm",
-      "repository": { "url": "https://github.com/fangfang19/dsh-plugin-weisheng-scrm", "directory": "." },
+      "homepage": "https://github.com/fangfang19/dsh-weisheng-scrm",
+      "repository": { "url": "https://github.com/fangfang19/dsh-weisheng-scrm", "directory": "." },
       "metadata": { "category": "tools", "keywords": ["wecom", "scrm", "mcp", "oauth"] },
       "versions": [
         {
@@ -230,7 +230,7 @@ date +%s
 | 项 | 要求 | 本插件状态 |
 |---|---|---|
 | 格式 | 只收 `.zip` | ✓ |
-| 顶层 | 单层同名目录（`dsh-plugin-weisheng-scrm/`） | ✓ |
+| 顶层 | 单层同名目录（`dsh-weisheng-scrm/`） | ✓ |
 | `plugin.json` | 必须有，缺了会退化成按文件名猜元数据 | ✓ 已补 |
 | 版本号 | `package.json` 与 `plugin.json` 一致 | ✓ 都是 1.1.0 |
 | `category` | 官方 8 类之一 | ✓ `tools` |
@@ -257,7 +257,7 @@ date +%s
 | 项 | 决定 |
 |---|---|
 | 账号归属 | 个人号 `fangfang19`，无官方组织号 |
-| 仓库名 | `dsh-plugin-weisheng-scrm` |
+| 仓库名 | `dsh-weisheng-scrm` |
 | 发布范围 | 只发 SCRM 这一个连接器 |
 | 版本号 | `1.1.0` 正式版 |
 | 渠道 | GitHub 优先，npm 搁置 |
@@ -287,7 +287,7 @@ date +%s
 
 | 动作 | 结果 |
 |---|---|
-| 建公开仓库 | https://github.com/fangfang19/dsh-plugin-weisheng-scrm |
+| 建公开仓库 | https://github.com/fangfang19/dsh-weisheng-scrm |
 | 推 main 分支 | ✓ commit `dbae6cb` |
 | 打 topics | `dsh-plugin` `dsh-plugin-mcp` `mcp` `oauth` `scrm` `wecom` |
 | 打 tag | `v1.1.0` |
@@ -306,14 +306,14 @@ date +%s
 **⑤ 装载层组装**：`dsh --profile demo --dump-config` 输出正确：
 
 ```
-# == dsh-plugin-weisheng-scrm
+# == dsh-weisheng-scrm
 - id: weisheng-scrm
-  name: dsh-plugin-weisheng-scrm
+  name: dsh-weisheng-scrm
 ```
 
 ### 未能在本机跑通的一步
 
-`dsh plugin --profile <name> add github:fangfang19/dsh-plugin-weisheng-scrm` 在**本机 WorkBuddy 会话里**失败，报 `ERR_PNPM_EIO`。
+`dsh plugin --profile <name> add github:fangfang19/dsh-weisheng-scrm` 在**本机 WorkBuddy 会话里**失败，报 `ERR_PNPM_EIO`。
 
 **根因（已确证）**：WorkBuddy 会话往 `NODE_OPTIONS` 里注入了 `--require .../node-language-shim.cjs`，这个 shim 拦截了 `symlink` 系统调用，而 pnpm 靠符号链接组织 `node_modules`。
 
@@ -321,12 +321,12 @@ date +%s
 
 ```sh
 # 有 NODE_OPTIONS（WorkBuddy 会话默认）→ 失败
-pnpm add github:fangfang19/dsh-plugin-weisheng-scrm
+pnpm add github:fangfang19/dsh-weisheng-scrm
 #   Packages: +14
 #   ERR_PNPM_EIO No such file or directory (os error 2)
 
 # 去掉 NODE_OPTIONS → 成功
-env -u NODE_OPTIONS pnpm add github:fangfang19/dsh-plugin-weisheng-scrm
+env -u NODE_OPTIONS pnpm add github:fangfang19/dsh-weisheng-scrm
 #   Packages: +14
 #   Progress: resolved 14, reused 0, downloaded 14, added 14, done
 #   Done in 33.5s using pnpm v10.32.1
@@ -352,20 +352,20 @@ const HOSTED_REPOSITORY_URL = /^https?:\/\/[^/]+\/[^/]+\/[^/#]+(?:\.git)?(?:#.*)
 ### 在你自己终端里装（不含 WorkBuddy 沙箱）
 
 ```sh
-dsh plugin --profile <你的profile> add github:fangfang19/dsh-plugin-weisheng-scrm
+dsh plugin --profile <你的profile> add github:fangfang19/dsh-weisheng-scrm
 ```
 
 如果也报 `ERR_PNPM_EIO`，先看 `echo $NODE_OPTIONS` 有没有输出。有输出就在前面加 `env -u NODE_OPTIONS`：
 
 ```sh
-env -u NODE_OPTIONS dsh plugin --profile <你的profile> add github:fangfang19/dsh-plugin-weisheng-scrm
+env -u NODE_OPTIONS dsh plugin --profile <你的profile> add github:fangfang19/dsh-weisheng-scrm
 ```
 
 如果报 `allowBuilds`，本插件不需要构建，直接在 profile 的 `pnpm-workspace.yaml` 加：
 
 ```yaml
 allowBuilds:
-  dsh-plugin-weisheng-scrm: true
+  dsh-weisheng-scrm: true
 ```
 
 （理论上不会走到这一步，因为 `package.json` 里没有 `prepare` / `postinstall` 脚本。）

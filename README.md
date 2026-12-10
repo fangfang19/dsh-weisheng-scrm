@@ -1,4 +1,4 @@
-# 微盛企微管家SCRM · dsh-plugin-weisheng-scrm
+# 微盛企微管家SCRM · dsh-weisheng-scrm
 
 把微盛企微管家SCRM 接进 DeepSeek Harness。装上之后，Agent 能直接查客户、客户群、标签、群发记录、跟进记录，不需要来回切系统。
 
@@ -22,7 +22,7 @@
 打开 DSH，左侧点「插件」，右上角点「添加插件」，把下面这行贴进输入框，点「安装」：
 
 ```
-github:fangfang19/dsh-plugin-weisheng-scrm
+github:fangfang19/dsh-weisheng-scrm
 ```
 
 装完滚到页面最下面的「已安装插件」分组，看到「微盛企微管家SCRM」就是成功了。
@@ -32,13 +32,13 @@ github:fangfang19/dsh-plugin-weisheng-scrm
 从 GitHub 装（直接取源码，无需构建）：
 
 ```sh
-dsh plugin --profile <profile名> add github:fangfang19/dsh-plugin-weisheng-scrm
+dsh plugin --profile <profile名> add github:fangfang19/dsh-weisheng-scrm
 ```
 
 生产环境建议钉住 commit，避免上游推送后静默变更：
 
 ```sh
-dsh plugin --profile <profile名> add github:fangfang19/dsh-plugin-weisheng-scrm#<40位commit>
+dsh plugin --profile <profile名> add github:fangfang19/dsh-weisheng-scrm#<40位commit>
 ```
 
 > 如果报 `ERR_PNPM_EIO`，先看 `echo $NODE_OPTIONS` 有没有输出。某些 IDE 或沙箱环境会往这个变量里注入 Node 前置脚本，拦掉 pnpm 的符号链接操作。在前面加 `env -u NODE_OPTIONS` 重跑即可。
@@ -46,19 +46,19 @@ dsh plugin --profile <profile名> add github:fangfang19/dsh-plugin-weisheng-scrm
 从 npm 装（npm 上架后可用）：
 
 ```sh
-dsh plugin --profile <profile名> add dsh-plugin-weisheng-scrm
+dsh plugin --profile <profile名> add dsh-weisheng-scrm
 ```
 
 从本地目录装（开发调试）：
 
 ```sh
-dsh plugin --profile <profile名> add /path/to/dsh-plugin-weisheng-scrm
+dsh plugin --profile <profile名> add /path/to/dsh-weisheng-scrm
 ```
 
 从打包文件装（离线分发）：
 
 ```sh
-dsh plugin --profile <profile名> add ./dsh-plugin-weisheng-scrm-1.3.0.tgz
+dsh plugin --profile <profile名> add ./dsh-weisheng-scrm-1.3.0.tgz
 ```
 
 安装后先验证插件行是否被正确组装，再启动：
@@ -67,7 +67,7 @@ dsh plugin --profile <profile名> add ./dsh-plugin-weisheng-scrm-1.3.0.tgz
 dsh --profile <profile名> --dump-config | grep -A2 weisheng-scrm
 ```
 
-应能看到 `# == dsh-plugin-weisheng-scrm` 层标记与 `id: weisheng-scrm` 行。
+应能看到 `# == dsh-weisheng-scrm` 层标记与 `id: weisheng-scrm` 行。
 
 > 需要 host 侧挂载了 `mcp-manager` 的 profile（官方 `web` / `desktop` 都带）。只用 `dsh plugin` 新建的空 profile 基于 base，不含 MCP 管理器。
 >

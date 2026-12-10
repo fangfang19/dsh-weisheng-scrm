@@ -5,4 +5,4 @@
 # 插件行按【包名】引用，Node 模块解析才能找到已安装的代码。
 - insert:
     - id: weisheng-scrm
-      name: dsh-plugin-weisheng-scrm
+      name: dsh-weisheng-scrm

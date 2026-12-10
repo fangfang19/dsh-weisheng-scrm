@@ -1,7 +1,7 @@
 # DSH 宿主改造建议：把 `authProvider` 透传到 MCP transport
 
 > 面向对象：DSH 宿主（`@deepseek-ai/dsh-mcp-client`）维护方
-> 背景：`dsh-plugin-weisheng-scrm` 需要在 MCP 端点上完成 OAuth 授权
+> 背景：`dsh-weisheng-scrm` 需要在 MCP 端点上完成 OAuth 授权
 > 日期：2026-12-10
 
 ---
@@ -78,7 +78,7 @@ expandTemplates: boolean
 
 ### 2.4 当前插件为此付出的代价
 
-`dsh-plugin-weisheng-scrm` 里有约 200 行 OAuth 代码（`lib/index.js` 的 flow 主体 + `lib/login-tool.js`），做三件事：
+`dsh-weisheng-scrm` 里有约 200 行 OAuth 代码（`lib/index.js` 的 flow 主体 + `lib/login-tool.js`），做三件事：
 
 1. 手动发现授权服务（RFC 9728 / RFC 8414）
 2. 手动做动态客户端注册（DCR）
