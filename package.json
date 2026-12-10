@@ -1,0 +1,56 @@
+{
+  "name": "dsh-plugin-weisheng-scrm",
+  "version": "1.1.0",
+  "description": "微盛企微管家 SCRM 接入：在 DeepSeek Harness 中挂载 SCRM 的 MCP 端点，走 OAuth 授权，让 Agent 能查询客户、客户群、标签、群发与跟进记录",
+  "type": "module",
+  "main": "lib/index.js",
+  "exports": {
+    ".": "./lib/index.js"
+  },
+  "files": [
+    "lib/",
+    "patches/",
+    "plugin.json",
+    "dsh.plugin.json",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "dsh": ">=0.2.2-rc.1",
+    "node": ">=18"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/client": "2.2.0"
+  },
+  "peerDependencies": {
+    "@deepseek-ai/cordis": "~4.1.0",
+    "@deepseek-ai/dsh-authorization": "0.2.2-rc.5",
+    "@deepseek-ai/dsh-credentials": "0.2.2-rc.5"
+  },
+  "peerDependenciesMeta": {
+    "@deepseek-ai/cordis": { "optional": true },
+    "@deepseek-ai/dsh-authorization": { "optional": true },
+    "@deepseek-ai/dsh-credentials": { "optional": true }
+  },
+  "keywords": [
+    "deepseek",
+    "harness",
+    "dsh",
+    "dsh-plugin",
+    "mcp",
+    "oauth",
+    "wecom",
+    "scrm",
+    "wshoto",
+    "weisheng"
+  ],
+  "author": "wshoto",
+  "license": "MIT",
+  "dsh": {
+    "name": "微盛企微管家 SCRM",
+    "category": "tools",
+    "bundle": {
+      "patch": "patches/bundle.yaml"
+    }
+  }
+}

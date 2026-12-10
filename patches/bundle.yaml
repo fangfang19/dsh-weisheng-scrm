@@ -1,0 +1,8 @@
+# DeepSeek Harness 客户端 Bundle Patch 声明文件
+#
+# 本插件只做一件事：向 MCP 管理器注册一个服务器条目。
+# 不侵入修改客户端核心代码，因此 patch 只有一条 insert 行。
+# 插件行按【包名】引用，Node 模块解析才能找到已安装的代码。
+- insert:
+    - id: weisheng-scrm
+      name: dsh-plugin-weisheng-scrm

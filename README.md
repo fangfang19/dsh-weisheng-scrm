@@ -1,0 +1,145 @@
+# 微盛企微管家 SCRM · dsh-plugin-weisheng-scrm
+
+把微盛企微管家 SCRM 接进 DeepSeek Harness。装上之后，Agent 能直接查客户、客户群、标签、群发记录、跟进记录，不需要来回切系统。
+
+## 它做了什么
+
+在 DSH 里挂载微盛官方的 MCP 端点，并把 OAuth 登录接进 DSH 的授权体系。
+
+底层能力由微盛的 MCP 服务（`wsmcp.wshoto.com`）提供，本插件负责三件事：
+
+- 随插件安装/卸载自动挂载/移除 MCP 服务器
+- 用 DSH 官方的 authorization 机制完成 OAuth 登录，token 交给 DSH 凭据服务保管
+- 登录后在插件里点一次「在浏览器中登录」，之后 Agent 就有 SCRM 工具可用
+
+装好并授权后，工具以 `mcp__weisheng-scrm__<工具名>` 的形式暴露给模型。
+
+## 安装
+
+从 GitHub 装（推荐，直接取源码，无需构建）：
+
+```sh
+dsh plugin --profile <profile名> add github:fangfang19/dsh-plugin-weisheng-scrm
+```
+
+生产环境建议钉住 commit，避免上游推送后静默变更：
+
+```sh
+dsh plugin --profile <profile名> add github:fangfang19/dsh-plugin-weisheng-scrm#<40位commit>
+```
+
+从 npm 装（npm 上架后可用）：
+
+```sh
+dsh plugin --profile <profile名> add dsh-plugin-weisheng-scrm
+```
+
+从本地目录装（开发调试）：
+
+```sh
+dsh plugin --profile <profile名> add /path/to/dsh-plugin-weisheng-scrm
+```
+
+从打包文件装（离线分发）：
+
+```sh
+dsh plugin --profile <profile名> add ./dsh-plugin-weisheng-scrm-1.1.0.tgz
+```
+
+安装后先验证插件行是否被正确组装，再启动：
+
+```sh
+dsh --profile <profile名> --dump-config | grep -A2 weisheng-scrm
+```
+
+应能看到 `# == dsh-plugin-weisheng-scrm` 层标记与 `id: weisheng-scrm` 行。
+
+> 需要 host 侧挂载了 `mcp-manager` 的 profile（官方 `web` / `desktop` 都带）。只用 `dsh plugin` 新建的空 profile 基于 base，不含 MCP 管理器。
+>
+> 本包不解压即用：`lib/index.js` 是已构建的纯 JS，仓库里直接带着，因此 Git 安装不会触发 `prepare` 构建，也就不需要往 profile 的 `pnpm-workspace.yaml` 加 `allowBuilds`。
+
+## 授权
+
+插件挂载后，在 DSH 的插件页会看到一条「微盛企微管家 SCRM」的授权入口，方法是「在浏览器中登录」。
+
+点它，流程是：
+
+1. 自动发现微盛的授权服务
+2. 打开浏览器，你在页面上确认登录
+3. 授权后浏览器自动跳回本地回调页，页面提示「可以关闭」
+4. 回到 DSH，状态变为已连接，工具列表出现 `mcp__weisheng-scrm__*`
+
+凭证落在 DSH 凭据服务里，插件不读取、不打印、不落盘任何 token。
+
+### 凭证是怎么存的
+
+授权完成后会写两处：
+
+| 位置 | 内容 | 用途 |
+|---|---|---|
+| 凭据记录 `weisheng-scrm/mcp-oauth` | 完整 grant（含 refresh token、client 注册信息） | 授权痕迹，配置界面可列出「你获得了哪些授权」 |
+| 凭据引用 `WEISHENG_SCRM_MCP_TOKEN` | access token | MCP 行的 `Authorization` 头引用它 |
+
+分成两处是必须的：DSH 的 MCP 客户端只能展开 `${credential:REF}` 引用，读不到按 `<scope>/<id>` 寻址的记录。插件负责在中间桥接。
+
+## 配置项
+
+| 字段 | 默认值 | 说明 |
+|---|---|---|
+| `endpoint` | `https://wsmcp.wshoto.com/mcp` | MCP 端点。只有测试环境才需要改 |
+| `enabled` | `true` | 设为 `false` 可临时停用，保留插件不卸载 |
+| `toolCallTimeoutMs` | `120000` | 工具调用超时 |
+
+在 profile 的 `cordis.patch.yml` 里覆盖：
+
+```yaml
+- id: weisheng-scrm
+  config:
+    toolCallTimeoutMs: 180000
+```
+
+## 能做什么
+
+装上并授权后，以下这类请求会命中 SCRM 的工具：
+
+- 查某位客户的基本信息、标签、跟进记录
+- 查客户群列表、群成员、群活跃情况
+- 查群发任务与送达情况
+- 查活码、营销素材
+- 查会话存档、商机、汇报、客户日程
+
+具体可用工具清单取决于当前授权下开放的接口，可在 DSH 的工具列表里查看。
+
+## 设计说明
+
+**为什么保持 MCP 形态，不把接口重写成 cordis 工具。**
+
+SCRM 的开放接口有几百个且持续演进。逐个重写成 DSH 原生工具，意味着每次接口变更都要改插件，而且很难跟上。让底层保持 MCP、插件只做挂载与授权托管，是可持续的接法。
+
+代价是多一层服务调用。收益是上游更新时插件不用改。
+
+**为什么自己实现 OAuth flow，而不是在 header 里塞静态 token。**
+
+DSH 的 MCP 客户端只支持静态 `url` + `headers`，不暴露 MCP SDK 的 `authProvider`。但 DSH 在更高一层提供了 authorization flow 机制——官方对自己的 LLM 提供商登录也是这么做的。用这套机制，token 的获取、刷新、存储都归 DSH 管，用户不用手工贴任何东西。
+
+**为什么不依赖第三方 npm 包。**
+
+`mcp-server-weisheng-scrm` 是第三方维护的包，走 App Key 鉴权、打 `open.wshoto.com`，与官方 `wsmcp.wshoto.com` 不是同一条链路。本插件直接对接官方端点，不自建中间层。
+
+## 兼容性
+
+- DSH `>= 0.2.2-rc.1`（`engines.dsh` 声明）
+- Node.js `>= 18`
+- 需要能访问 `wsmcp.wshoto.com`
+- 需要 profile 挂载 `mcp-manager`（官方 web / desktop 默认带）
+
+## 边界
+
+- 本插件不包含 SCRM 的业务逻辑，也不缓存任何数据。所有查询实时打到 SCRM 接口。
+- 权限边界由微盛侧的授权决定。插件无法绕过租户隔离或字段级权限。
+- 回调监听固定在本机 `127.0.0.1:33418`，端口被占用时授权会失败。
+- 不包含任何真实客户数据。
+
+## License
+
+MIT
