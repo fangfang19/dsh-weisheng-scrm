@@ -75,7 +75,7 @@ dsh --profile <profile名> --dump-config | grep -A2 weisheng-scrm
 
 ## 授权
 
-第三方插件拿不到宿主侧的授权按钮：`ctx.authorization` 只向 host 暴露 `registerFlow`，没有对浏览器的 Remote 方法，所以插件详情页不会自己长出一个「登录」按钮。
+DSH 的 MCP 客户端只接受静态 `url` + `headers`，没有把 MCP SDK 的 `authProvider` 透传给 transport。所以这个端点必须拿到 token 才能连上，而 token 得由插件自己取。
 
 本插件把授权做成一个模型可调用的工具。在对话里说「登录微盛」或「重新授权 SCRM」，模型会调用 `weisheng_scrm_login`，流程是：
 
@@ -88,16 +88,31 @@ dsh --profile <profile名> --dump-config | grep -A2 weisheng-scrm
 
 凭证落在 DSH 凭据服务里，插件不读取、不打印、不落盘任何 token。
 
+> 这一步理论上该由宿主做。DSH 补上 `authProvider` 透传后，本插件里的 OAuth 代码可以整段删掉，详情见 [DSH-HOST-PATCH.md](./DSH-HOST-PATCH.md)。
+
 ### 凭证是怎么存的
 
 授权完成后会写两处：
 
 | 位置 | 内容 | 用途 |
 |---|---|---|
-| 凭据记录 `weisheng-scrm/mcp-oauth` | 完整 grant（含 refresh token、client 注册信息） | 授权痕迹，配置界面可列出「你获得了哪些授权」 |
+| 凭据记录 `weisheng-scrm/mcp-oauth` | 完整 grant（含 refresh token、client 注册信息、`issued_at`、`expires_at`） | 续期依据，也是「你获得了哪些授权」的痕迹 |
 | 凭据引用 `WEISHENG_SCRM_MCP_TOKEN` | access token | MCP 行的 `Authorization` 头引用它 |
 
 分成两处是必须的：DSH 的 MCP 客户端只能展开 `${credential:REF}` 引用，读不到按 `<scope>/<id>` 寻址的记录。插件负责在中间桥接。
+
+### token 会过期，插件自己续
+
+微盛的 access token 只有 **3599 秒**（约 1 小时）。插件在启动时补一次，之后每 5 分钟检查一次，剩余不足 1 分钟就用 `refresh_token` 静默换新，换完再让 MCP 重连一次，用户全程无感。
+
+几个实现上的细节：
+
+- 服务端会**轮换** `refresh_token`，所以每次续期都把新值写回记录，否则下次续期就没得用了
+- 记录里存 `issued_at` / `expires_at`，才能判断「还剩多久」；老版本记录没有这两个字段，按「未知」处理并触发一次刷新
+- 续期失败但旧 token 还没确定过期时，先用旧的顶着，不阻断连接
+- 真过期且续期失败，`weisheng_scrm_login` 的返回会写明「已过期」，此时才需要用户重新登录
+
+想手动查状态或强制重来，在对话里说「看看 SCRM 授权还剩多久」或「重新授权微盛」，模型会调用 `weisheng_scrm_login`（加 `force: true` 走完整授权）。
 
 ## 配置项
 
@@ -137,7 +152,11 @@ SCRM 的开放接口有几百个且持续演进。逐个重写成 DSH 原生工�
 
 **为什么自己实现 OAuth flow，而不是在 header 里塞静态 token。**
 
-DSH 的 MCP 客户端只支持静态 `url` + `headers`，不暴露 MCP SDK 的 `authProvider`。但 DSH 在更高一层提供了 authorization flow 机制——官方对自己的 LLM 提供商登录也是这么做的。用这套机制，token 的获取、刷新、存储都归 DSH 管，用户不用手工贴任何东西。
+静态 token 需要用户手工去后台生成、再手工贴进来，换人就失效，也没法自动刷新。
+
+DSH 的 MCP 客户端只支持静态 `url` + `headers`，不暴露 MCP SDK 的 `authProvider`。但 DSH 提供了 `ctx.authorization` 这套交互 seam：它负责「把用户带到授权页、等回调」，不负责 token 交换。所以插件用 `ctx.authorization.begin()` 承接触发与等待，用 MCP SDK 的 `startAuthorization` / `exchangeAuthorization` 完成发现、注册、PKCE 和换取 token，再把结果写进 DSH 凭据服务。
+
+分工是清楚的：交互归宿主，协议归 SDK，插件只做桥接。
 
 **为什么不依赖第三方 npm 包。**
 
