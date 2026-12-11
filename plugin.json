@@ -2,7 +2,7 @@
   "id": "dsh-weisheng-scrm",
   "name": "dsh-weisheng-scrm",
   "displayName": "微盛企微管家SCRM",
-  "version": "1.3.8",
+  "version": "1.4.0",
   "description": "查询或管理企业微信中的客户信息、客户标签、客户群、营销素材、活码、群发、跟进记录、联系人、商机、汇报、抽奖、客户日程、聊天记录等业务能力。",
   "author": "wshoto",
   "platform": "all",
